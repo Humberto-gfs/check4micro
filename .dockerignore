@@ -1,0 +1,13 @@
+**/bin
+**/obj
+**/.vs
+**/.vscode
+**/.idea
+**/.git
+**/.gitignore
+**/*.user
+**/*.suo
+**/*.nupkg
+**/*.log
+**/*.DS_Store
+sql/*.bak

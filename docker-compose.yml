@@ -1,0 +1,58 @@
+services:
+  db:
+    image: mysql:8.0
+    container_name: session_mysql_mvc
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpass
+      MYSQL_DATABASE: ecommerce
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: appsecret
+    ports:
+      - "3306:3306"
+    volumes:
+      - dbdata:/var/lib/mysql
+      - ./sql/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$${MYSQL_ROOT_PASSWORD} --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7
+    container_name: session_redis_mvc
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: session-api-mvc-mysql:latest
+    container_name: session_api_mvc_mysql
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      MYSQL_HOST: db
+      MYSQL_PORT: 3306
+      MYSQL_DB: ecommerce
+      MYSQL_USER: appuser
+      MYSQL_PASSWORD: appsecret
+      REDIS_CONN: redis:6379
+      SESSION_TTL_MINUTES: 15
+    ports:
+      - "8080:8080"
+
+volumes:
+  dbdata:
